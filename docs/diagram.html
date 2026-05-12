@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 도구 활용 - 시스템 아키텍처</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+        .diagram-section {
+            margin-bottom: 50px;
+        }
+        .diagram-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #3498db;
+        }
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 AI 도구 활용 - 시스템 아키텍처</h1>
+        <p class="subtitle">2026년 5월 12일 작업 완료</p>
+
+        <!-- 전체 시스템 구조 -->
+        <div class="diagram-section">
+            <div class="diagram-title">📊 전체 시스템 구조</div>
+            <div class="mermaid">
+                graph TB
+                A["사용자"]
+                B["고객용 블로그"]
+                C["관리 대시보드"]
+                D["공개된 포스트"]
+                E["localStorage"]
+                F["글 데이터"]
+
+                A -->|읽기| B
+                A -->|관리| C
+                B -->|표시| D
+                C -->|CRUD| E
+                E -->|저장| F
+            </div>
+        </div>
+
+        <!-- 관리 대시보드 기능 -->
+        <div class="diagram-section">
+            <div class="diagram-title">⚙️ 관리 대시보드 기능</div>
+            <div class="mermaid">
+                graph TB
+                Dashboard["관리자 대시보드"]
+                Dashboard -->|대시보드| Stats["통계 카드"]
+                Dashboard -->|콘텐츠 관리| Table["글 목록 테이블"]
+                Dashboard -->|새 글 작성| Editor["에디터"]
+                Dashboard -->|설정| Settings["설정"]
+
+                Table -->|수정| Edit["글 수정"]
+                Table -->|토글| Toggle["상태 변경"]
+                Table -->|삭제| Delete["글 제거"]
+
+                Edit -->|저장| Save["localStorage"]
+                Toggle -->|저장| Save
+                Editor -->|저장| Save
+                Save -->|갱신| Table
+            </div>
+        </div>
+
+        <!-- 데이터 흐름 -->
+        <div class="diagram-section">
+            <div class="diagram-title">🔄 CRUD 작업 흐름</div>
+            <div class="mermaid">
+                graph LR
+                Create["✏️ Create<br/>새 글 작성"]
+                Read["📖 Read<br/>글 목록 표시"]
+                Update["✏️ Update<br/>글 수정/토글"]
+                Delete["🗑️ Delete<br/>글 삭제"]
+
+                Storage["💾 localStorage"]
+
+                Create -->|저장| Storage
+                Storage -->|로드| Read
+                Update -->|업데이트| Storage
+                Delete -->|제거| Storage
+                Storage -->|갱신| Read
+            </div>
+        </div>
+
+        <!-- 파일 구조 -->
+        <div class="diagram-section">
+            <div class="diagram-title">📁 파일 구조</div>
+            <div class="mermaid">
+                graph TB
+                GitHub["thisgsk-lang GitHub"]
+                GitHub -->|공개| Blog["Obsidian<br/>고객용 블로그"]
+                GitHub -->|관리| Admin["Obsidian-admin<br/>관리 대시보드"]
+
+                Blog -->|docs| BlogFiles["index.html<br/>about.html<br/>style.css"]
+
+                Admin -->|docs| AdminFiles["index.html<br/>script.js<br/>style.css<br/>diagram.html"]
+            </div>
+        </div>
+
+        <!-- 기능 체크리스트 -->
+        <div class="diagram-section">
+            <div class="diagram-title">✅ 구현된 기능</div>
+            <div class="mermaid">
+                graph TB
+                System["AI 도구 활용 블로그 시스템"]
+
+                System --> Blog["고객용 블로그"]
+                Blog --> B1["GitHub Pages"]
+                Blog --> B2["포스트 표시"]
+                Blog --> B3["반응형 디자인"]
+
+                System --> Admin["관리 대시보드"]
+                Admin --> A1["글 작성"]
+                Admin --> A2["글 수정"]
+                Admin --> A3["글 삭제"]
+                Admin --> A4["상태 토글"]
+                Admin --> A5["통계 카드"]
+
+                System --> Data["데이터 저장"]
+                Data --> D1["localStorage"]
+                Data --> D2["JSON 형식"]
+
+                System --> Future["보안(향후)"]
+                Future --> F1["Cloudflare Workers"]
+                Future --> F2["JWT 인증"]
+            </div>
+        </div>
+
+        <!-- 기술 스택 -->
+        <div class="diagram-section">
+            <div class="diagram-title">🛠️ 기술 스택</div>
+            <div class="mermaid">
+                graph TB
+                Frontend["Frontend"]
+                Frontend --> HTML5["HTML5"]
+                Frontend --> CSS3["CSS3"]
+                Frontend --> VanillaJS["Vanilla JavaScript"]
+
+                Deploy["배포"]
+                Deploy --> Pages["GitHub Pages"]
+                Deploy --> CLI["GitHub CLI"]
+
+                Storage["저장소"]
+                Storage --> LocalStorage["localStorage"]
+                Storage --> Future["GitHub API(향후)"]
+
+                Tech["기술스택"]
+                Tech --> F[Frontend]
+                Tech --> D[Deploy]
+                Tech --> S[Storage]
+            </div>
+        </div>
+    </div>
+
+    <script>
+        mermaid.contentLoaded();
+    </script>
+</body>
+</html>

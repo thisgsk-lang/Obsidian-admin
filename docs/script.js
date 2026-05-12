@@ -12,10 +12,40 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     });
 });
 
-// 글 작성 폼 제출
+// 콘텐츠 테이블 업데이트
+function updateContentTable() {
+    const tbody = document.querySelector('.content-table tbody');
+    tbody.innerHTML = '';
+
+    const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+
+    posts.forEach((post, index) => {
+        const tr = document.createElement('tr');
+        const statusText = post.published ? '공개' : '초안';
+        const statusClass = post.published ? 'published' : 'draft';
+
+        tr.innerHTML = `
+            <td>${post.title}</td>
+            <td><span class="status ${statusClass}">${statusText}</span></td>
+            <td>${post.createdAt.split('T')[0]}</td>
+            <td>${post.updatedAt.split('T')[0]}</td>
+            <td>
+                <button class="btn-small edit-btn" data-id="${post.id}">수정</button>
+                <button class="btn-small toggle-btn" data-id="${post.id}">${post.published ? '공개중' : '발행'}</button>
+                <button class="btn-small danger delete-btn" data-id="${post.id}">삭제</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    attachTableButtonHandlers();
+}
+
+// 글 작성/수정 폼 제출
 document.querySelector('.editor-form').addEventListener('submit', (e) => {
     e.preventDefault();
 
+    const editId = document.getElementById('edit-id').value;
     const title = document.getElementById('title').value;
     const content = document.getElementById('content').value;
     const tags = document.getElementById('tags').value;
@@ -26,33 +56,126 @@ document.querySelector('.editor-form').addEventListener('submit', (e) => {
         return;
     }
 
-    // 임시: 로컬 스토리지에 저장 (나중에 API로 변경)
-    const post = {
-        id: Date.now(),
-        title: title,
-        content: content,
-        tags: tags.split(',').map(t => t.trim()),
-        published: publish,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-    };
-
     let posts = JSON.parse(localStorage.getItem('posts') || '[]');
-    posts.push(post);
+
+    if (editId) {
+        // 기존 글 수정
+        const postIndex = posts.findIndex(p => p.id == editId);
+        if (postIndex !== -1) {
+            posts[postIndex].title = title;
+            posts[postIndex].content = content;
+            posts[postIndex].tags = tags.split(',').map(t => t.trim());
+            posts[postIndex].published = publish;
+            posts[postIndex].updatedAt = new Date().toISOString();
+        }
+        alert('글이 수정되었습니다!');
+    } else {
+        // 새 글 생성
+        const post = {
+            id: Date.now(),
+            title: title,
+            content: content,
+            tags: tags.split(',').map(t => t.trim()),
+            published: publish,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+        posts.push(post);
+        alert('글이 저장되었습니다!');
+    }
+
     localStorage.setItem('posts', JSON.stringify(posts));
 
-    alert('글이 저장되었습니다!');
+    // 폼 초기화 및 목록으로 돌아가기
     document.querySelector('.editor-form').reset();
+    document.getElementById('edit-id').value = '';
+    document.getElementById('editor-title').textContent = '새 글 작성';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+    document.getElementById('publish').checked = true;
+
+    updateContentTable();
+
+    // 콘텐츠 탭으로 자동 전환
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelector('[data-section="content"]').classList.add('active');
+    document.getElementById('content-section').classList.add('active');
 });
 
-// 삭제 버튼
-document.querySelectorAll('.content-table .danger').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        if (confirm('이 글을 삭제하시겠습니까?')) {
-            e.target.closest('tr').remove();
-            alert('글이 삭제되었습니다');
-        }
+// 테이블 버튼 이벤트 핸들러
+function attachTableButtonHandlers() {
+    // 수정 버튼
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const postId = e.target.getAttribute('data-id');
+            const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+            const post = posts.find(p => p.id == postId);
+
+            if (post) {
+                // 에디터 폼에 데이터 채우기
+                document.getElementById('edit-id').value = post.id;
+                document.getElementById('title').value = post.title;
+                document.getElementById('content').value = post.content;
+                document.getElementById('tags').value = post.tags.join(', ');
+                document.getElementById('publish').checked = post.published;
+
+                // UI 업데이트
+                document.getElementById('editor-title').textContent = '글 수정';
+                document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+
+                // 에디터 탭으로 이동
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.querySelector('[data-section="editor"]').classList.add('active');
+                document.getElementById('editor').classList.add('active');
+            }
+        });
     });
+
+    // 공개/초안 토글 버튼
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const postId = e.target.getAttribute('data-id');
+            let posts = JSON.parse(localStorage.getItem('posts') || '[]');
+            const post = posts.find(p => p.id == postId);
+
+            if (post) {
+                post.published = !post.published;
+                post.updatedAt = new Date().toISOString();
+                localStorage.setItem('posts', JSON.stringify(posts));
+                updateContentTable();
+            }
+        });
+    });
+
+    // 삭제 버튼
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const postId = e.target.getAttribute('data-id');
+            if (confirm('이 글을 삭제하시겠습니까?')) {
+                let posts = JSON.parse(localStorage.getItem('posts') || '[]');
+                posts = posts.filter(p => p.id != postId);
+                localStorage.setItem('posts', JSON.stringify(posts));
+                updateContentTable();
+                alert('글이 삭제되었습니다');
+            }
+        });
+    });
+}
+
+// 목록으로 돌아가기
+document.getElementById('cancel-edit-btn').addEventListener('click', () => {
+    document.querySelector('.editor-form').reset();
+    document.getElementById('edit-id').value = '';
+    document.getElementById('editor-title').textContent = '새 글 작성';
+    document.getElementById('cancel-edit-btn').style.display = 'none';
+    document.getElementById('publish').checked = true;
+
+    // 콘텐츠 탭으로 이동
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelector('[data-section="content"]').classList.add('active');
+    document.getElementById('content-section').classList.add('active');
 });
 
 // 페이지 로드 시 저장된 글 불러오기
@@ -61,6 +184,7 @@ window.addEventListener('load', () => {
     if (posts.length > 0) {
         console.log('저장된 글:', posts);
     }
+    updateContentTable();
 });
 
 // 미리보기 기능

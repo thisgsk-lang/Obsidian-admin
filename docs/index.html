@@ -17,6 +17,7 @@
             <button class="nav-btn active" data-section="dashboard">대시보드</button>
             <button class="nav-btn" data-section="content-section">콘텐츠 관리</button>
             <button class="nav-btn" data-section="editor">새 글 작성</button>
+            <button class="nav-btn" data-section="architecture">아키텍처</button>
             <button class="nav-btn" data-section="settings">설정</button>
         </nav>
 
@@ -159,6 +160,42 @@
                         <button type="reset" class="btn btn-danger">초기화</button>
                     </div>
                 </form>
+            </section>
+
+            <!-- 아키텍처 섹션 -->
+            <section id="architecture" class="section">
+                <div class="section-header">
+                    <h2>시스템 아키텍처</h2>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3>📊 시스템 구조</h3>
+                    <ul style="line-height: 2;">
+                        <li><strong>고객용 블로그:</strong> <a href="https://thisgsk-lang.github.io/Obsidian/" target="_blank">thisgsk-lang.github.io/Obsidian</a></li>
+                        <li><strong>관리 대시보드:</strong> <a href="https://thisgsk-lang.github.io/Obsidian-admin/" target="_blank">thisgsk-lang.github.io/Obsidian-admin</a></li>
+                        <li><strong>아키텍처 포스트:</strong> <a href="https://thisgsk-lang.github.io/Obsidian/posts/04-시스템아키텍처.html" target="_blank">시스템 아키텍처 상세 설명</a></li>
+                    </ul>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3>🔧 기술 스택</h3>
+                    <ul>
+                        <li><strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript</li>
+                        <li><strong>저장소:</strong> localStorage (현재), GitHub API (향후)</li>
+                        <li><strong>배포:</strong> GitHub Pages</li>
+                        <li><strong>인증:</strong> Cloudflare Workers (향후)</li>
+                    </ul>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+                    <h3>📈 CRUD 기능</h3>
+                    <ul>
+                        <li><strong>Create:</strong> ✅ 새 글 작성</li>
+                        <li><strong>Read:</strong> ✅ 글 목록 표시</li>
+                        <li><strong>Update:</strong> ✅ 글 수정 & 상태 토글</li>
+                        <li><strong>Delete:</strong> ✅ 글 삭제</li>
+                    </ul>
+                </div>
             </section>
 
             <!-- 설정 섹션 -->

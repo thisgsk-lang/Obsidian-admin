@@ -42,7 +42,7 @@ function updateContentTable() {
 }
 
 // 글 작성/수정 폼 제출
-document.querySelector('.editor-form').addEventListener('submit', (e) => {
+document.querySelector('.editor-form').addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const editId = document.getElementById('edit-id').value;
@@ -68,7 +68,6 @@ document.querySelector('.editor-form').addEventListener('submit', (e) => {
             posts[postIndex].published = publish;
             posts[postIndex].updatedAt = new Date().toISOString();
         }
-        alert('글이 수정되었습니다!');
     } else {
         // 새 글 생성
         const post = {
@@ -81,10 +80,20 @@ document.querySelector('.editor-form').addEventListener('submit', (e) => {
             updatedAt: new Date().toISOString()
         };
         posts.push(post);
-        alert('글이 저장되었습니다!');
     }
 
     localStorage.setItem('posts', JSON.stringify(posts));
+
+    // GitHub에 자동 업로드 (공개된 글만)
+    if (publish) {
+        const success = await pushToGithub();
+        if (!success) {
+            alert('글은 저장되었지만 GitHub 업로드에 실패했습니다.');
+            return;
+        }
+    }
+
+    alert('글이 저장되었습니다!');
 
     // 폼 초기화 및 목록으로 돌아가기
     document.querySelector('.editor-form').reset();
@@ -134,7 +143,7 @@ function attachTableButtonHandlers() {
 
     // 공개/초안 토글 버튼
     document.querySelectorAll('.toggle-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
             const postId = e.target.getAttribute('data-id');
             let posts = JSON.parse(localStorage.getItem('posts') || '[]');
             const post = posts.find(p => p.id == postId);
@@ -143,6 +152,13 @@ function attachTableButtonHandlers() {
                 post.published = !post.published;
                 post.updatedAt = new Date().toISOString();
                 localStorage.setItem('posts', JSON.stringify(posts));
+
+                // GitHub에 자동 업로드
+                const success = await pushToGithub();
+                if (success) {
+                    alert('포스트가 발행되었습니다! 블로그에 반영되었습니다.');
+                }
+
                 updateContentTable();
             }
         });
@@ -223,12 +239,144 @@ document.querySelector('.editor-form .btn-secondary').addEventListener('click', 
     preview.document.close();
 });
 
-// Cloudflare 로그인 알림
+// JSON으로 내보내기
+document.getElementById('export-json-btn').addEventListener('click', () => {
+    const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+
+    if (posts.length === 0) {
+        alert('내보낼 글이 없습니다');
+        return;
+    }
+
+    const dataStr = JSON.stringify(posts, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `posts-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    alert('JSON 파일이 다운로드되었습니다!');
+});
+
+// 마크다운으로 내보내기
+document.getElementById('export-markdown-btn').addEventListener('click', () => {
+    const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+
+    if (posts.length === 0) {
+        alert('내보낼 글이 없습니다');
+        return;
+    }
+
+    let markdown = '# AI 도구 활용 블로그 - 내보낸 글\n\n';
+    markdown += `내보낸 날짜: ${new Date().toLocaleString('ko-KR')}\n\n`;
+
+    posts.forEach((post, index) => {
+        markdown += `## ${index + 1}. ${post.title}\n\n`;
+        markdown += `**작성일**: ${post.createdAt.split('T')[0]}\n`;
+        markdown += `**수정일**: ${post.updatedAt.split('T')[0]}\n`;
+        markdown += `**상태**: ${post.published ? '공개' : '초안'}\n`;
+        markdown += `**태그**: ${post.tags.join(', ')}\n\n`;
+        markdown += `### 내용\n\n`;
+        markdown += `${post.content}\n\n`;
+        markdown += `---\n\n`;
+    });
+
+    const dataBlob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `posts-${new Date().toISOString().split('T')[0]}.md`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    alert('마크다운 파일이 다운로드되었습니다!');
+});
+
+// GitHub 토큰 저장
+document.getElementById('save-token-btn').addEventListener('click', () => {
+    const token = document.getElementById('github-token').value;
+    if (!token) {
+        alert('토큰을 입력해주세요');
+        return;
+    }
+    localStorage.setItem('github_token', token);
+    alert('토큰이 저장되었습니다!');
+    document.getElementById('github-token').value = '';
+});
+
+// 페이지 로드 시 토큰 확인
 window.addEventListener('load', () => {
-    const loginNotice = document.querySelector('.info-box');
-    if (loginNotice) {
-        loginNotice.innerHTML += '<br><br>✨ <strong>Cloudflare Workers</strong>를 통해 로그인 기능이 추가될 예정입니다.<br>그 때까지는 이 대시보드에서 자유롭게 작업할 수 있습니다.';
+    const savedToken = localStorage.getItem('github_token');
+    if (savedToken) {
+        document.getElementById('github-token').placeholder = '✓ 토큰이 저장되어 있습니다';
+        document.getElementById('github-token').value = '';
     }
 });
+
+// GitHub에 파일 업로드
+async function pushToGithub() {
+    const token = localStorage.getItem('github_token');
+    if (!token) {
+        alert('먼저 설정에서 GitHub 토큰을 입력해주세요');
+        return false;
+    }
+
+    const posts = JSON.parse(localStorage.getItem('posts') || '[]');
+    const data = JSON.stringify(posts, null, 2);
+
+    try {
+        // 현재 파일 조회
+        const getResponse = await fetch(
+            'https://api.github.com/repos/thisgsk-lang/Blog/contents/docs/data.json',
+            {
+                headers: {
+                    'Authorization': `token ${token}`,
+                    'Accept': 'application/vnd.github.v3+json'
+                }
+            }
+        );
+
+        let sha = null;
+        if (getResponse.ok) {
+            const fileData = await getResponse.json();
+            sha = fileData.sha;
+        }
+
+        // 파일 업로드
+        const updateResponse = await fetch(
+            'https://api.github.com/repos/thisgsk-lang/Blog/contents/docs/data.json',
+            {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `token ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: '📝 Admin 대시보드에서 포스트 업데이트',
+                    content: btoa(data),
+                    sha: sha
+                })
+            }
+        );
+
+        if (updateResponse.ok) {
+            console.log('GitHub에 업로드 완료!');
+            return true;
+        } else {
+            const error = await updateResponse.json();
+            alert('업로드 실패: ' + (error.message || '알 수 없는 오류'));
+            return false;
+        }
+    } catch (err) {
+        alert('오류 발생: ' + err.message);
+        return false;
+    }
+}
 
 console.log('관리자 대시보드 로드됨 ✅');
